@@ -1562,7 +1562,13 @@ ul.products li.product {
 }
 
 .post-content {
-    padding: 20px;
+    padding: 35px 50px 56px 50px;
+}
+
+@media screen and (max-width: 600px) {
+	.post-content {
+		padding: 28px 35px 35px 35px;
+	}
 }
 
 .post-date {
@@ -1630,4 +1636,27 @@ ul.products li.product {
 .site-content .wrapper {
 	padding-left: 30px;
 	padding-right: 30px;
+}
+
+.content-area-single-post {
+	float: left;
+    margin-right: -100%;
+    width: 71.145%;
+}
+
+@media screen and (max-width: 1200px) {
+	.content-area-single-post {
+		float: none;
+		margin-right: 0;
+		width: 100%;
+	}
+
+	.single-post-wrapper {
+		display: flex;
+		flex-direction: column-reverse;
+	}
+
+	.single-post-wrapper .sidebar .widget {
+		width: 100%;
+	}
 }
