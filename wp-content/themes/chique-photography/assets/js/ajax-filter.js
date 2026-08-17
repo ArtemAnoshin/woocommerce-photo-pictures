@@ -21,27 +21,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     initMasonry();
 
-    // Обработчик кликов по кнопкам фильтра
-    document.querySelectorAll('.js-filter-item').forEach(button => {
-        button.addEventListener('click', function () {
-            document.querySelectorAll('.js-filter-item').forEach(btn => btn.classList.remove('active'));
-            this.classList.add('active');
-
-            const taxonomy = this.getAttribute('data-taxonomy');
-            const termId = this.getAttribute('data-category');
-            const postType = this.getAttribute('data-posttype');
-
-            // Сброс
-            if (this.id === 'gallery-ajax-filter-reset') {
-                loadPhotos('', '', postType);
-                return;
-            }
-
-            loadPhotos(taxonomy, termId, postType);
-        });
-    });
-
-    function loadPhotos(taxonomy = '', termId = '', postType = 'photo') {
+    // Функция загрузки фото
+    function loadPhotos(category = '', tag = '') {
         const xhr = new XMLHttpRequest();
         xhr.open('POST', ajax_object.ajax_url, true);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
@@ -53,6 +34,26 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         };
 
-        xhr.send(`action=filter_photos&taxonomy=${taxonomy}&term_id=${termId}&post_type=${postType}&nonce=${ajax_object.nonce}`);
+        xhr.send(`action=filter_photos&category=${category}&tag=${tag}&nonce=${ajax_object.nonce}`);
     }
+
+    // Обработчики селектов
+    document.getElementById('filter-category').addEventListener('change', function () {
+        const category = this.value;
+        const tag = document.getElementById('filter-tag').value;
+        loadPhotos(category, tag);
+    });
+
+    document.getElementById('filter-tag').addEventListener('change', function () {
+        const tag = this.value;
+        const category = document.getElementById('filter-category').value;
+        loadPhotos(category, tag);
+    });
+
+    // Кнопка сброса
+    document.getElementById('gallery-ajax-filter-reset').addEventListener('click', function () {
+        document.getElementById('filter-category').value = '';
+        document.getElementById('filter-tag').value = '';
+        loadPhotos();
+    });
 });

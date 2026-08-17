@@ -1661,20 +1661,18 @@ ul.products li.product {
 	}
 }
 
-/* Основная сетка */
 .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-    gap: 15px;
-    padding: 20px;
+	margin-left: -10px;
+	margin-right: -10px;
 }
 
 .photo-item {
     position: relative;
     overflow: hidden;
-    border-radius: 8px;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    border-radius: 0;
     transition: transform 0.3s ease;
+	width: 33.333333%;
+	padding: 10px;
 }
 
 .photo-item img {
@@ -1685,47 +1683,60 @@ ul.products li.product {
 }
 
 .overlay {
+	display: flex;
+	align-items: center;
     position: absolute;
     bottom: 0;
     left: 0;
     right: 0;
     background: rgba(0,0,0,0.6);
     color: white;
-    padding: 10px;
+    margin: 10px;
     opacity: 0;
     transition: opacity 0.3s ease;
+}
+
+.overlay h3 {
+	color: white;
+	margin: 0;
+    width: 100%;
+    padding: 10px;
 }
 
 .photo-item:hover .overlay {
     opacity: 1;
 }
 
-.photo-item:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 8px 16px rgba(0,0,0,0.2);
-}
-
-.photo-item:hover img {
-    transform: scale(1.05);
-}
-
 /* Кнопки фильтра */
-.categories-and-tags ul {
-    list-style: none;
-    padding: 0;
-    margin: 10px 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+.categories-and-tags {
+    display: grid;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 32px;
+    grid-template-columns: 200px 200px 150px;
+    justify-content: center;
 }
 
-.categories-and-tags button {
+.filter-select {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    background-color: white;
+    min-width: 150px;
+}
+
+.reset-btn {
+    padding: 8px 16px;
     background-color: #f0f0f0;
     border: 1px solid #ccc;
-    padding: 8px 16px;
-    border-radius: 20px;
+    border-radius: 4px;
     cursor: pointer;
-    transition: all 0.3s ease;
+    font-size: 14px;
+}
+
+.reset-btn:hover {
+    background-color: #e0e0e0;
 }
 
 .categories-and-tags button:hover {
@@ -1733,6 +1744,6 @@ ul.products li.product {
 }
 
 .categories-and-tags button.active {
-    background-color: #007cba;
+    background-color: #111111;
     color: white;
 }

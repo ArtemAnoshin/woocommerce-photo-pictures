@@ -29,6 +29,8 @@ function chique_photography_editor_style() {
             get_theme_file_uri( 'assets/css/font-awesome/css/font-awesome.css' ),
         )
     );
+
+    add_image_size( 'gallery', 350 );
 }
 add_action( 'after_setup_theme', 'chique_photography_editor_style', 11 );
 
@@ -151,7 +153,7 @@ function enqueue_ajax_script() {
 add_action('wp_enqueue_scripts', 'enqueue_ajax_script');
 
 function load_masonry_and_imagesloaded() {
-    wp_enqueue_script('masonry-js', 'https://unpkg.com/masonry-layout@4/dist/masonry.pkgd.min.js', [], '4.2.2', true);
+    wp_enqueue_script('masonry-js', get_stylesheet_directory_uri() . '/assets/js/libs/masonry.pkgd.min.js', [], '4.2.2', true);
     wp_enqueue_script('imagesloaded-js', 'https://unpkg.com/imagesloaded@4/imagesloaded.pkgd.min.js', [], '4.1.4', true);
 }
 add_action('wp_enqueue_scripts', 'load_masonry_and_imagesloaded');
@@ -163,24 +165,34 @@ add_action('wp_enqueue_scripts', 'load_masonry_and_imagesloaded');
 function handle_filter_photos() {
     check_ajax_referer('filter_photos_nonce', 'nonce');
 
-    $post_type = sanitize_text_field($_POST['post_type'] ?? 'photo');
-    $taxonomy = sanitize_text_field($_POST['taxonomy'] ?? '');
-    $term_id = intval($_POST['term_id']);
+    $category = intval($_POST['category'] ?? 0);
+    $tag = intval($_POST['tag'] ?? 0);
 
     $args = [
-        'post_type'      => $post_type,
+        'post_type'      => 'photo',
         'posts_per_page' => -1,
         'post_status'    => 'publish',
+        'tax_query'      => [],
     ];
 
-    if (!empty($taxonomy) && !empty($term_id)) {
-        $args['tax_query'] = [
-            [
-                'taxonomy' => $taxonomy,
-                'field'    => 'id',
-                'terms'    => $term_id,
-            ],
+    if ($category) {
+        $args['tax_query'][] = [
+            'taxonomy' => 'photo_category',
+            'field'    => 'id',
+            'terms'    => $category,
         ];
+    }
+
+    if ($tag) {
+        $args['tax_query'][] = [
+            'taxonomy' => 'photo_tag',
+            'field'    => 'id',
+            'terms'    => $tag,
+        ];
+    }
+
+    if (!empty($args['tax_query'])) {
+        $args['tax_query']['relation'] = 'AND'; // Можно заменить на 'OR', если нужно
     }
 
     $query = new WP_Query($args);
@@ -190,7 +202,7 @@ function handle_filter_photos() {
             $query->the_post();
             echo '<div class="photo-item" data-id="' . get_the_ID() . '">';
             if (has_post_thumbnail()) {
-                the_post_thumbnail('medium_large');
+                the_post_thumbnail('chique-portfolio');
             } else {
                 echo '<img src="https://via.placeholder.com/300x300" alt="No image">';
             }
