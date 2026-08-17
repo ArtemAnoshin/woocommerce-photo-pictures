@@ -389,8 +389,8 @@ if ( ! function_exists( 'chique_sections' ) ) :
 		get_template_part( 'template-parts/header/header', 'media' );
 		get_template_part( 'template-parts/slider/display', 'slider' );
 		get_template_part( 'template-parts/hero-content/content','hero' );
-		get_template_part( 'template-parts/portfolio/display', 'portfolio' );
-		get_template_part( 'template-parts/services/display', 'services' );
+		//get_template_part( 'template-parts/portfolio/display', 'portfolio' );
+		//get_template_part( 'template-parts/services/display', 'services' );
 		get_template_part( 'template-parts/testimonials/display', 'testimonial' );
 		get_template_part( 'template-parts/featured-content/display', 'featured' );
 	}
