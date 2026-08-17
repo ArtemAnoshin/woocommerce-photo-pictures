@@ -48,9 +48,9 @@ function chique_sections( $selector = 'header' ) {
     get_template_part( 'template-parts/header/header', 'media' );
     get_template_part( 'template-parts/slider/display', 'slider' );
     get_template_part( 'template-parts/hero-content/content','hero' );
-    get_template_part( 'template-parts/portfolio/display', 'portfolio' );
-    get_template_part( 'template-parts/team/display', 'team' );
-    get_template_part( 'template-parts/services/display', 'services' );
+    //get_template_part( 'template-parts/portfolio/display', 'portfolio' );
+    //get_template_part( 'template-parts/team/display', 'team' );
+    //get_template_part( 'template-parts/services/display', 'services' );
     get_template_part( 'template-parts/testimonials/display', 'testimonial' );
     get_template_part( 'template-parts/featured-content/display', 'featured' );
 }
@@ -94,3 +94,115 @@ add_filter( 'chique_custom_header_args', 'chique_photography_header_default_colo
  * Load Customizer Options for Team
  */
 require trailingslashit( get_stylesheet_directory() ) . 'inc/customizer/team.php';
+
+/**
+ * Специальный тип для фотографий
+ * @return void
+ */
+function create_photo_post_type() {
+    register_post_type('photo', [
+        'labels' => [
+            'name'          => 'Фотографии',
+            'singular_name' => 'Фотография',
+        ],
+        'public'             => true,
+        'has_archive'        => true,
+        'supports'           => ['title', 'editor', 'thumbnail', 'custom-fields'],
+        'show_in_rest'       => false,
+        'rewrite'            => ['slug' => 'photos'],
+    ]);
+
+    // Регистрация таксономии (например, "Категории фото")
+    register_taxonomy('photo_category', 'photo', [
+        'label'        => 'Категории фото',
+        'hierarchical' => true,
+        'show_in_rest' => true,
+    ]);
+
+    // Регистрация тегов для фото
+    register_taxonomy('photo_tag', 'photo', [
+        'label'        => 'Теги фото',
+        'hierarchical' => false,
+        'show_in_rest' => true,
+    ]);
+}
+add_action('init', 'create_photo_post_type');
+
+/**
+ * JQuery для галереи
+ * @return void
+ */
+function enqueue_ajax_script() {
+    wp_enqueue_script('jquery');
+
+    wp_enqueue_script(
+        'ajax-filter-script',
+        get_stylesheet_directory_uri() . '/assets/js/ajax-filter.js',
+        ['jquery'],
+        '1.0',
+        true
+    );
+
+    wp_localize_script('ajax-filter-script', 'ajax_object', [
+        'ajax_url' => admin_url('admin-ajax.php'),
+        'nonce'    => wp_create_nonce('filter_photos_nonce'),
+    ]);
+}
+add_action('wp_enqueue_scripts', 'enqueue_ajax_script');
+
+function load_masonry_and_imagesloaded() {
+    wp_enqueue_script('masonry-js', 'https://unpkg.com/masonry-layout@4/dist/masonry.pkgd.min.js', [], '4.2.2', true);
+    wp_enqueue_script('imagesloaded-js', 'https://unpkg.com/imagesloaded@4/imagesloaded.pkgd.min.js', [], '4.1.4', true);
+}
+add_action('wp_enqueue_scripts', 'load_masonry_and_imagesloaded');
+
+/**
+ * Обработка запроса с фильтра галереи
+ * @return void
+ */
+function handle_filter_photos() {
+    check_ajax_referer('filter_photos_nonce', 'nonce');
+
+    $post_type = sanitize_text_field($_POST['post_type'] ?? 'photo');
+    $taxonomy = sanitize_text_field($_POST['taxonomy'] ?? '');
+    $term_id = intval($_POST['term_id']);
+
+    $args = [
+        'post_type'      => $post_type,
+        'posts_per_page' => -1,
+        'post_status'    => 'publish',
+    ];
+
+    if (!empty($taxonomy) && !empty($term_id)) {
+        $args['tax_query'] = [
+            [
+                'taxonomy' => $taxonomy,
+                'field'    => 'id',
+                'terms'    => $term_id,
+            ],
+        ];
+    }
+
+    $query = new WP_Query($args);
+
+    if ($query->have_posts()) {
+        while ($query->have_posts()) {
+            $query->the_post();
+            echo '<div class="photo-item" data-id="' . get_the_ID() . '">';
+            if (has_post_thumbnail()) {
+                the_post_thumbnail('medium_large');
+            } else {
+                echo '<img src="https://via.placeholder.com/300x300" alt="No image">';
+            }
+            echo '<div class="overlay"><h3>' . get_the_title() . '</h3></div>';
+            echo '</div>';
+        }
+        wp_reset_postdata();
+    } else {
+        echo '<p>Фотографии не найдены.</p>';
+    }
+
+    wp_die();
+}
+add_action('wp_ajax_nopriv_filter_photos', 'handle_filter_photos');
+add_action('wp_ajax_filter_photos', 'handle_filter_photos');
