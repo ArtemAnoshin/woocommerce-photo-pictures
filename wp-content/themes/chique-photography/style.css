@@ -2107,3 +2107,9 @@ body.gallery-lightbox-open { overflow: hidden; }
     .photo-product-card__image { min-height: 320px; padding: 20px; }
     .woocommerce ul.products li.product .photo-product-card__image img { height: 310px; }
 }
+.home .custom-header + .site-content {
+    padding-top: 0;
+}
+.home .site-content .wrapper {
+    padding-bottom: 0;
+}
