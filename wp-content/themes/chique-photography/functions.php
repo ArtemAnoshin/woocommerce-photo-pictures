@@ -135,24 +135,33 @@ add_action('init', 'create_photo_post_type');
  * @return void
  */
 function enqueue_ajax_script() {
+    if (!is_page_template('gallery-template.php')) {
+        return;
+    }
+
     wp_enqueue_script('jquery');
 
     wp_enqueue_script(
         'ajax-filter-script',
         get_stylesheet_directory_uri() . '/assets/js/ajax-filter.js',
-        ['jquery'],
-        '1.0',
+        ['jquery', 'masonry-js', 'imagesloaded-js'],
+        '2.0',
         true
     );
 
     wp_localize_script('ajax-filter-script', 'ajax_object', [
         'ajax_url' => admin_url('admin-ajax.php'),
         'nonce'    => wp_create_nonce('filter_photos_nonce'),
+        'per_page' => 6,
     ]);
 }
 add_action('wp_enqueue_scripts', 'enqueue_ajax_script');
 
 function load_masonry_and_imagesloaded() {
+    if (!is_page_template('gallery-template.php')) {
+        return;
+    }
+
     wp_enqueue_script('masonry-js', get_stylesheet_directory_uri() . '/assets/js/libs/masonry.pkgd.min.js', [], '4.2.2', true);
     wp_enqueue_script('imagesloaded-js', 'https://unpkg.com/imagesloaded@4/imagesloaded.pkgd.min.js', [], '4.1.4', true);
 }
@@ -167,10 +176,12 @@ function handle_filter_photos() {
 
     $category = intval($_POST['category'] ?? 0);
     $tag = intval($_POST['tag'] ?? 0);
+    $paged = max(1, intval($_POST['page'] ?? 1));
 
     $args = [
         'post_type'      => 'photo',
-        'posts_per_page' => -1,
+        'posts_per_page' => 6,
+        'paged'          => $paged,
         'post_status'    => 'publish',
         'tax_query'      => [],
     ];
@@ -200,13 +211,17 @@ function handle_filter_photos() {
     if ($query->have_posts()) {
         while ($query->have_posts()) {
             $query->the_post();
-            echo '<div class="photo-item" data-id="' . get_the_ID() . '">';
+            $title = get_the_title();
+            $full_image = get_the_post_thumbnail_url(get_the_ID(), 'full');
+            echo '<div class="photo-item grid-item" data-id="' . esc_attr(get_the_ID()) . '">';
             if (has_post_thumbnail()) {
-                the_post_thumbnail('chique-portfolio');
+                echo '<button type="button" class="gallery-photo-button" data-full="' . esc_url($full_image) . '" data-alt="' . esc_attr($title) . '" aria-label="' . esc_attr(sprintf('Открыть фотографию «%s»', $title)) . '">';
+                the_post_thumbnail('gallery');
+                echo '</button>';
             } else {
-                echo '<img src="https://via.placeholder.com/300x300" alt="No image">';
+                echo '<div class="gallery-photo-placeholder" aria-label="Изображение отсутствует"></div>';
             }
-            echo '<div class="overlay"><h3>' . get_the_title() . '</h3></div>';
+            echo '<div class="overlay"><h3>' . esc_html($title) . '</h3></div>';
             echo '</div>';
         }
         wp_reset_postdata();

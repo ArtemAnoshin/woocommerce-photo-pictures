@@ -1682,6 +1682,73 @@ ul.products li.product {
     transition: transform 0.5s ease;
 }
 
+.gallery-photo-button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+}
+
+.gallery-photo-placeholder {
+    min-height: 220px;
+    background: #eeeeee;
+}
+
+#gallery-load-trigger {
+    height: 1px;
+}
+
+.gallery-status {
+    min-height: 24px;
+    margin: 20px 0;
+    text-align: center;
+}
+
+.gallery-lightbox[hidden] { display: none; }
+
+.gallery-lightbox {
+    position: fixed;
+    z-index: 99999;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 50px;
+    background: rgba(0, 0, 0, 0.92);
+}
+
+.gallery-lightbox-image {
+    display: block;
+    max-width: 100%;
+    max-height: calc(100vh - 100px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+.gallery-lightbox-close {
+    position: absolute;
+    top: 12px;
+    right: 18px;
+    padding: 4px 12px;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font-size: 42px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+body.gallery-lightbox-open { overflow: hidden; }
+
+@media screen and (max-width: 600px) {
+    .photo-item { width: 50%; }
+    .gallery-lightbox { padding: 48px 12px 12px; }
+    .gallery-lightbox-image { max-height: calc(100vh - 60px); }
+}
+
 .overlay {
 	display: flex;
 	align-items: center;
@@ -1717,6 +1784,18 @@ ul.products li.product {
     justify-content: center;
 }
 
+@media screen and (max-width: 1200px) {
+	.categories-and-tags {
+		margin-top: 30px;
+	}
+}
+
+@media screen and (max-width: 800px) {
+	.categories-and-tags {
+		grid-template-columns: 1fr;
+	}
+}
+
 .filter-select {
     padding: 8px 12px;
     border: 1px solid #ccc;
@@ -1728,8 +1807,8 @@ ul.products li.product {
 
 .reset-btn {
     padding: 8px 16px;
-    background-color: #f0f0f0;
-    border: 1px solid #ccc;
+    background-color: #111111;
+    border: 1px solid #111111;
     border-radius: 4px;
     cursor: pointer;
     font-size: 14px;
