@@ -233,3 +233,154 @@ function handle_filter_photos() {
 }
 add_action('wp_ajax_nopriv_filter_photos', 'handle_filter_photos');
 add_action('wp_ajax_filter_photos', 'handle_filter_photos');
+
+/**
+ * Shop catalogue: filters, cards and infinite loading.
+ */
+function chique_photography_is_shop_view() {
+    return function_exists('is_shop') && is_shop();
+}
+
+function chique_photography_shop_scripts() {
+    if (!chique_photography_is_shop_view()) {
+        return;
+    }
+
+    wp_enqueue_script(
+        'chique-photography-shop',
+        get_stylesheet_directory_uri() . '/assets/js/shop-catalog.js',
+        array(),
+        '1.0',
+        true
+    );
+    wp_localize_script('chique-photography-shop', 'shopCatalog', array(
+        'ajaxUrl' => admin_url('admin-ajax.php'),
+        'nonce'   => wp_create_nonce('chique_shop_catalog'),
+        'perPage' => 9,
+    ));
+}
+add_action('wp_enqueue_scripts', 'chique_photography_shop_scripts', 20);
+
+function chique_photography_shop_filter_values($source = null) {
+    $source = is_array($source) ? $source : $_GET;
+    return array(
+        'shop_tag'  => sanitize_title(wp_unslash($source['shop_tag'] ?? '')),
+        'shop_size' => sanitize_title(wp_unslash($source['shop_size'] ?? '')),
+        'min_price' => isset($source['min_price']) && '' !== $source['min_price'] ? max(0, (float) $source['min_price']) : '',
+        'max_price' => isset($source['max_price']) && '' !== $source['max_price'] ? max(0, (float) $source['max_price']) : '',
+        'orderby'   => sanitize_key($source['orderby'] ?? 'date'),
+    );
+}
+
+function chique_photography_apply_shop_filters($query, $values) {
+    $tax_query = (array) $query->get('tax_query');
+    if ($values['shop_tag']) {
+        $tax_query[] = array('taxonomy' => 'product_tag', 'field' => 'slug', 'terms' => $values['shop_tag']);
+    }
+    if ($values['shop_size'] && taxonomy_exists('pa_size')) {
+        $tax_query[] = array('taxonomy' => 'pa_size', 'field' => 'slug', 'terms' => $values['shop_size']);
+    }
+    if (count($tax_query) > 1) {
+        $tax_query['relation'] = 'AND';
+    }
+    $query->set('tax_query', $tax_query);
+
+    $meta_query = (array) $query->get('meta_query');
+    if ('' !== $values['min_price'] || '' !== $values['max_price']) {
+        $price_filter = array('key' => '_price', 'type' => 'DECIMAL');
+        if ('' !== $values['min_price'] && '' !== $values['max_price']) {
+            $price_filter += array('value' => array($values['min_price'], $values['max_price']), 'compare' => 'BETWEEN');
+        } elseif ('' !== $values['min_price']) {
+            $price_filter += array('value' => $values['min_price'], 'compare' => '>=');
+        } else {
+            $price_filter += array('value' => $values['max_price'], 'compare' => '<=');
+        }
+        $meta_query[] = $price_filter;
+    }
+    $query->set('meta_query', $meta_query);
+
+    if (in_array($values['orderby'], array('price', 'price-desc'), true)) {
+        $query->set('meta_key', '_price');
+        $query->set('orderby', 'meta_value_num');
+        $query->set('order', 'price-desc' === $values['orderby'] ? 'DESC' : 'ASC');
+    } elseif ('popularity' === $values['orderby']) {
+        $query->set('meta_key', 'total_sales');
+        $query->set('orderby', 'meta_value_num');
+        $query->set('order', 'DESC');
+    } else {
+        $query->set('orderby', 'date');
+        $query->set('order', 'DESC');
+    }
+}
+
+function chique_photography_shop_query($query) {
+    if (is_admin() || !$query->is_main_query() || !chique_photography_is_shop_view()) {
+        return;
+    }
+    $page = max(1, absint($_GET['shop_page'] ?? 1));
+    $query->set('posts_per_page', 9 * $page);
+    $query->set('paged', 1);
+    chique_photography_apply_shop_filters($query, chique_photography_shop_filter_values());
+}
+add_action('pre_get_posts', 'chique_photography_shop_query', 30);
+
+function chique_photography_shop_filters_markup() {
+    get_template_part('template-parts/shop/catalog-filters');
+}
+add_action('woocommerce_before_shop_loop', 'chique_photography_shop_filters_markup', 5);
+
+function chique_photography_shop_loop_controls() {
+    if (!chique_photography_is_shop_view()) return;
+    remove_action('woocommerce_before_shop_loop', 'woocommerce_result_count', 20);
+    remove_action('woocommerce_before_shop_loop', 'woocommerce_catalog_ordering', 30);
+    remove_action('woocommerce_after_shop_loop', 'woocommerce_pagination', 10);
+}
+add_action('wp', 'chique_photography_shop_loop_controls');
+
+function chique_photography_shop_load_trigger() {
+    echo '<div id="photo-shop-load-trigger" aria-hidden="true"></div>';
+    echo '<p id="photo-shop-status" class="photo-shop-status" aria-live="polite"></p>';
+}
+add_action('woocommerce_after_shop_loop', 'chique_photography_shop_load_trigger', 20);
+
+function chique_photography_shop_load_more() {
+    check_ajax_referer('chique_shop_catalog', 'nonce');
+    $page = max(1, absint($_POST['page'] ?? 1));
+    $query = new WP_Query();
+    $query->set('post_type', 'product');
+    $query->set('post_status', 'publish');
+    $query->set('posts_per_page', 9);
+    $query->set('paged', $page);
+    if (function_exists('wc_get_product_visibility_term_ids')) {
+        $visibility = wc_get_product_visibility_term_ids();
+        $excluded = array_filter(array(
+            $visibility['exclude-from-catalog'] ?? 0,
+            'yes' === get_option('woocommerce_hide_out_of_stock_items') ? ($visibility['outofstock'] ?? 0) : 0,
+        ));
+        if ($excluded) {
+            $query->set('tax_query', array(array(
+                'taxonomy' => 'product_visibility', 'field' => 'term_taxonomy_id',
+                'terms' => $excluded, 'operator' => 'NOT IN',
+            )));
+        }
+    }
+    chique_photography_apply_shop_filters($query, chique_photography_shop_filter_values($_POST));
+    $query->get_posts();
+    ob_start();
+    while ($query->have_posts()) {
+        $query->the_post();
+        wc_get_template_part('content', 'product');
+    }
+    wp_reset_postdata();
+    wp_send_json_success(array(
+        'html' => ob_get_clean(),
+        'hasMore' => $page < (int) $query->max_num_pages,
+    ));
+}
+add_action('wp_ajax_chique_shop_load_more', 'chique_photography_shop_load_more');
+add_action('wp_ajax_nopriv_chique_shop_load_more', 'chique_photography_shop_load_more');
+
+function chique_photography_shop_page_title($show) {
+    return chique_photography_is_shop_view() ? false : $show;
+}
+add_filter('woocommerce_show_page_title', 'chique_photography_shop_page_title');
