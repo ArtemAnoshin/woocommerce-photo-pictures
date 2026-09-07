@@ -1,39 +1,12 @@
-<?php
-/** Front page. @package RenataEditorial */
-get_header();
+<?php get_header(); ?>
 
-$hero_id  = absint( get_theme_mod( 'renata_hero_image' ) );
-$hero_url = $hero_id ? wp_get_attachment_image_url( $hero_id, 'renata-hero' ) : '';
-if ( ! $hero_url ) {
-	$hero_photo = get_posts( array( 'post_type' => 'photo', 'posts_per_page' => 1, 'meta_key' => '_thumbnail_id' ) );
-	$hero_url   = $hero_photo ? get_the_post_thumbnail_url( $hero_photo[0]->ID, 'renata-hero' ) : '';
-}
-if ( ! $hero_url ) {
-	$latest_post = get_posts( array( 'posts_per_page' => 1, 'meta_key' => '_thumbnail_id' ) );
-	$hero_url = $latest_post ? get_the_post_thumbnail_url( $latest_post[0]->ID, 'renata-hero' ) : '';
-}
-?>
-<section class="hero<?php echo $hero_url ? '' : ' hero-empty'; ?>"<?php echo $hero_url ? ' style="background-image:url(' . esc_url( $hero_url ) . ')"' : ''; ?>>
-	<div class="hero-shade"></div>
-	<div class="hero-copy">
-		<p class="eyebrow light"><?php echo esc_html( get_theme_mod( 'renata_hero_eyebrow', 'Фотограф · путешественник · автор' ) ); ?></p>
-		<?php
-		$title = get_theme_mod( 'renata_hero_title', 'Увидеть мир чуть внимательнее' );
-		$words = preg_split( '/\s+/u', trim( $title ) );
-		$tail = count( $words ) > 2 ? array_splice( $words, -2 ) : array();
-		?>
-		<h1><?php echo esc_html( implode( ' ', $words ) ); ?><?php if ( $tail ) : ?><br><em><?php echo esc_html( implode( ' ', $tail ) ); ?></em><?php endif; ?></h1>
-		<p><?php echo esc_html( get_theme_mod( 'renata_hero_text', 'Истории из путешествий и фотографии, которые можно унести с собой.' ) ); ?></p>
-		<a href="<?php echo esc_url( renata_editorial_page_url( 'blog' ) ); ?>" class="arrow-link light"><?php esc_html_e( 'Читать журнал', 'renata-editorial' ); ?> <span>↗</span></a>
-	</div>
-	<div class="hero-index">01 / <?php esc_html_e( 'В дороге', 'renata-editorial' ); ?></div>
-</section>
+<?php /** Hero Секция */ ?>
+<?php echo get_template_part('template-parts/front-page/hero'); ?>
 
-<section class="intro page-shell">
-	<p class="section-number">01</p>
-	<div><p class="eyebrow"><?php esc_html_e( 'О проекте', 'renata-editorial' ); ?></p><h2><?php echo esc_html( get_theme_mod( 'renata_about_title', 'Путешествие не заканчивается, когда возвращаешься домой.' ) ); ?></h2></div>
-	<p class="intro-text"><?php echo esc_html( get_theme_mod( 'renata_about_text', 'Оно остаётся в памяти, заметках и свете на фотографиях. Здесь Рената собирает истории из разных точек мира — честно, неспешно и очень лично.' ) ); ?></p>
-</section>
+<?php /** Интро Секция */ ?>
+<?php echo get_template_part('template-parts/front-page/intro'); ?>
+
+
 
 <?php $journal = new WP_Query( array( 'post_type' => 'post', 'posts_per_page' => 3, 'ignore_sticky_posts' => true ) ); ?>
 <section class="journal page-shell">
