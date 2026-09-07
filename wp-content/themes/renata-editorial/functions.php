@@ -163,9 +163,7 @@ function renata_editorial_fallback_menu() {
 }
 
 function renata_editorial_post_meta() {
-	$categories = get_the_category();
-	$label = $categories ? $categories[0]->name : __( 'Путешествия', 'renata-editorial' );
-	printf( '<p class="card-meta">%1$s · %2$s</p>', esc_html( $label ), esc_html( get_the_date( 'd.m.Y' ) ) );
+	printf( '<p class="card-meta">%1$s</p>', esc_html( get_the_date( 'd.m.Y' ) ) );
 }
 
 function renata_editorial_photo_card( $post_id ) {

@@ -6,20 +6,18 @@
 <?php /** Интро Секция */ ?>
 <?php echo get_template_part('template-parts/front-page/intro'); ?>
 
+<?php /** 3 статьи на главной */ ?>
+<?php 
+	$articles = new WP_Query([
+		'post_type' => 'post', 
+		'posts_per_page' => 3, 
+		'ignore_sticky_posts' => true
+	]); 
 
-
-<?php $journal = new WP_Query( array( 'post_type' => 'post', 'posts_per_page' => 3, 'ignore_sticky_posts' => true ) ); ?>
-<section class="journal page-shell">
-	<div class="section-head"><div><p class="eyebrow"><?php esc_html_e( 'Последние истории', 'renata-editorial' ); ?></p><h2><?php esc_html_e( 'Из журнала', 'renata-editorial' ); ?></h2></div><a href="<?php echo esc_url( renata_editorial_page_url( 'blog' ) ); ?>" class="arrow-link"><?php esc_html_e( 'Все истории', 'renata-editorial' ); ?> <span>↗</span></a></div>
-	<?php if ( $journal->have_posts() ) : ?><div class="article-grid">
-		<?php $index = 0; while ( $journal->have_posts() ) : $journal->the_post(); ?>
-		<article class="article-card<?php echo 0 === $index ? ' featured' : ''; ?>">
-			<a href="<?php the_permalink(); ?>" class="media"><?php has_post_thumbnail() ? the_post_thumbnail( 'renata-card' ) : print '<span class="media-placeholder"></span>'; ?></a>
-			<?php renata_editorial_post_meta(); ?><h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3><p><?php echo esc_html( wp_trim_words( get_the_excerpt(), 24 ) ); ?></p>
-		</article>
-		<?php ++$index; endwhile; wp_reset_postdata(); ?>
-	</div><?php else : ?><p class="empty-state"><?php esc_html_e( 'Опубликуйте первые записи — они появятся здесь.', 'renata-editorial' ); ?></p><?php endif; ?>
-</section>
+	echo get_template_part('template-parts/common/blog/3-articles', null, [
+		'articles' => $articles
+	]);
+?>
 
 <?php $photos = new WP_Query( array( 'post_type' => 'photo', 'posts_per_page' => 3, 'meta_key' => '_thumbnail_id' ) ); ?>
 <section class="gallery-preview">
