@@ -82,17 +82,6 @@ function renata_editorial_register_photos() {
 	);
 
 	register_taxonomy(
-		'photo_category',
-		'photo',
-		array(
-			'label'        => __( 'Категории фотографий', 'renata-editorial' ),
-			'hierarchical' => true,
-			'show_in_rest' => true,
-			'rewrite'      => array( 'slug' => 'photo-category' ),
-		)
-	);
-
-	register_taxonomy(
 		'photo_tag',
 		'photo',
 		array(
@@ -238,3 +227,31 @@ function renata_editorial_woocommerce_hooks() {
 	add_action( 'woocommerce_before_shop_loop_item_title', 'renata_editorial_loop_product_image', 10 );
 }
 add_action( 'wp', 'renata_editorial_woocommerce_hooks' );
+
+// Добавляем колонку в список записей
+add_filter('manage_photo_posts_columns', 'add_photo_thumbnail_column');
+function add_photo_thumbnail_column($columns) {
+    $new_columns = [];
+    
+    foreach ($columns as $key => $value) {
+        // Добавляем колонку с миниатюрой перед колонкой title
+        if ($key === 'title') {
+            $new_columns['photo_thumbnail'] = 'Миниатюра';
+        }
+        $new_columns[$key] = $value;
+    }
+    
+    return $new_columns;
+}
+
+// Заполняем колонку содержимым
+add_action('manage_photo_posts_custom_column', 'show_photo_thumbnail_column', 10, 2);
+function show_photo_thumbnail_column($column_name, $post_id) {
+    if ($column_name === 'photo_thumbnail') {
+        if (has_post_thumbnail($post_id)) {
+            echo get_the_post_thumbnail($post_id, [100, 100]);
+        } else {
+            echo '—';
+        }
+    }
+}
